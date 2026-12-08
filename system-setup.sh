@@ -205,9 +205,7 @@ command -v uv > /dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | s
 echo "Press Enter to continue..."
 read dummy
 
-echo "==============================================User services and SSD automount================================"
-systemctl --user daemon-reload
-systemctl --user enable --now easyeffects-service.service ee-speaker-bypass.service
+echo "==============================================SSD automount=================================================="
 grep -q '/mnt/ssd' /etc/fstab || cat system/fstab-ssd | sudo tee -a /etc/fstab > /dev/null
 sudo mkdir -p /mnt/ssd
 sudo cp system/ssd-pin.service /etc/systemd/system/

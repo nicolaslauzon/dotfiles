@@ -23,12 +23,10 @@ i3lock
 x11-xserver-utils
 arandr
 autorandr
-feh
 fzf
 maim
 xclip
 xss-lock
-xdotool
 dunst
 libnotify-bin
 i3status
@@ -38,14 +36,8 @@ fd-find
 jq
 zoxide
 tree
-sox
-alsa-utils
 ffmpeg
-python3-gi
 python3-pil
-python3-cairo
-gir1.2-gtk-3.0
-easyeffects
 build-essential
 clang
 clangd
@@ -54,9 +46,6 @@ ninja-build
 ccache
 git-lfs
 gh
-glow
-micro
-htop
 mpv
 cifs-utils
 latexmk

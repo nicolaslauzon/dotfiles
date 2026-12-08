@@ -2,8 +2,6 @@ set $mod Mod4
 
 font pango:Inconsolata 13
 
-# exec --no-startup-id feh --no-fehbg --bg-fill ~/wallpaper.jpg
-exec --no-startup-id feh --no-fehbg --bg-fill ~/tokyo.jpg
 
 # exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock --nofork
 
@@ -38,12 +36,6 @@ bindsym $mod+c exec --no-startup-id code
 bindsym $mod+s exec --no-startup-id spotify
 bindsym $mod+b exec --no-startup-id firefox
 bindsym $mod+m exec --no-startup-id discord
-bindsym $mod+t exec --no-startup-id dictate toggle
-bindsym $mod+Shift+t exec --no-startup-id dictate print
-
-# recording indicator window (dictate)
-for_window [title="^dictate-rec$"] floating enable, sticky enable, border none, move position center
-no_focus [title="^dictate-rec$"]
 bindsym --release $mod+Shift+s exec --no-startup-id maim -s | xclip -selection clipboard -t image/png
 
 
