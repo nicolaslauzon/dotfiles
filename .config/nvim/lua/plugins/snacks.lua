@@ -19,7 +19,7 @@ return {
     gitbrowse = {
       enabled = true,
       open = function(url)
-        vim.fn.jobstart({ "firefox", url }, { detach = true })
+        vim.fn.jobstart({ 'firefox', url }, { detach = true })
       end,
     },
     indent = { enabled = true },
@@ -29,10 +29,10 @@ return {
     terminal = {
       enabled = true,
       win = {
-        position = "right",
+        position = 'right',
         width = 0.5,
         wo = {
-          winbar = "",
+          winbar = '',
         },
       },
     },
@@ -53,18 +53,18 @@ return {
         end,
       },
       -- Additional image directories beyond defaults
-      img_dirs = { "img", "images", "assets", "static", "public", "media", "attachments", "pictures", "screenshots" },
+      img_dirs = { 'img', 'images', 'assets', 'static', 'public', 'media', 'attachments', 'pictures', 'screenshots' },
       -- Custom window options for image buffers
       wo = {
         wrap = false,
         number = false,
         relativenumber = false,
         cursorcolumn = false,
-        signcolumn = "no",
-        foldcolumn = "0",
+        signcolumn = 'no',
+        foldcolumn = '0',
         list = false,
         spell = false,
-        statuscolumn = "",
+        statuscolumn = '',
         cursorline = false, -- added custom option
       },
       -- Enable debug for troubleshooting
@@ -75,16 +75,16 @@ return {
       },
       -- Custom icons
       icons = {
-        math = " ",    -- default: "󰪚 "
-        chart = " ",   -- default: "󰄧 "
-        image = "🖼 ",   -- default: " "
+        math = ' ', -- default: "󰪚 "
+        chart = ' ', -- default: "󰄧 "
+        image = '🖼 ', -- default: " "
       },
       -- Math expression rendering config
       math = {
         enabled = true,
         latex = {
-          font_size = "huge", -- default: "Large"
-          packages = { "amsmath", "amssymb", "amsfonts", "amscd", "mathtools", "tikz" }, -- added tikz
+          font_size = 'huge', -- default: "Large"
+          packages = { 'amsmath', 'amssymb', 'amsfonts', 'amscd', 'mathtools', 'tikz' }, -- added tikz
         },
       },
       convert = {
@@ -156,29 +156,6 @@ return {
       end,
       desc = 'Toggle Terminal',
       mode = { 'n', 't' },
-    },
-    {
-      '<leader>ip',
-      function()
-        Snacks.image.hover()
-      end,
-      desc = 'Preview Image',
-    },
-    {
-      '<leader>mp',
-      function()
-        local buf = vim.api.nvim_get_current_buf()
-        local file = vim.api.nvim_buf_get_name(buf)
-        if vim.bo[buf].filetype == 'markdown' then
-          Snacks.terminal.open({ 'glow', file }, {
-            win = { position = 'right', width = 0.5 }
-          })
-        else
-          vim.notify('Not a markdown file', vim.log.levels.WARN)
-        end
-      end,
-      desc = 'Preview Markdown',
-      ft = 'markdown',
     },
   },
 }

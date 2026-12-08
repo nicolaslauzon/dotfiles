@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+# dictate-indicator - borderless, always-on-top image window with a shaped
+# (XShape) region so transparent pixels are cut out. Works without a
+# compositor. Window title is "dictate-rec" so i3's for_window rule floats,
+# sticks, centers, and ignores focus on it.
+import cairo
+import signal
+import sys
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import Gtk, Gdk, GdkPixbuf, GLib
+
+IMAGE = sys.argv[1] if len(sys.argv) > 1 else "/home/nicolas-lauzon/tf2eng.png"
+
+
+class Indicator(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="dictate-rec")
+        self.set_decorated(False)
+        self.set_keep_above(True)
+        self.set_skip_taskbar_hint(True)
+        self.set_skip_pager_hint(True)
+        self.set_accept_focus(False)
+        self.set_app_paintable(True)
+
+        self.pixbuf = GdkPixbuf.Pixbuf.new_from_file(IMAGE)
+        self.width = self.pixbuf.get_width()
+        self.height = self.pixbuf.get_height()
+        self.set_size_request(self.width, self.height)
+
+        area = Gtk.DrawingArea()
+        area.set_size_request(self.width, self.height)
+        area.connect("draw", self.on_draw)
+        self.add(area)
+
+        self.connect("realize", self.on_realize)
+        self.connect("destroy", Gtk.main_quit)
+        self.connect("delete-event", Gtk.main_quit)
+
+    def on_draw(self, widget, cr):
+        Gdk.cairo_set_source_pixbuf(cr, self.pixbuf, 0, 0)
+        cr.paint()
+        return False
+
+    def on_realize(self, widget):
+        region = self._opaque_region()
+        self.get_window().shape_combine_region(region, 0, 0)
+
+    def _opaque_region(self):
+        # Build a cairo region covering the non-transparent pixels so the
+        # window is cut to the image shape (XShape, no compositor needed).
+        pixels = self.pixbuf.get_pixels()
+        nch = self.pixbuf.get_n_channels()
+        stride = self.pixbuf.get_rowstride()
+        region = cairo.Region()
+
+        for y in range(self.height):
+            base = y * stride + (nch - 1)
+            x = 0
+            while x < self.width:
+                if pixels[base + x * nch] > 0:
+                    x0 = x
+                    while x < self.width and pixels[base + x * nch] > 0:
+                        x += 1
+                    region.union(cairo.Region(
+                        cairo.RectangleInt(x0, y, x - x0, 1)))
+                else:
+                    x += 1
+        return region
+
+
+def center(win):
+    display = Gdk.Display.get_default()
+    monitor = display.get_primary_monitor()
+    geo = monitor.get_geometry()
+    win.move(geo.x + (geo.width - win.width) // 2,
+             geo.y + (geo.height - win.height) // 2)
+    return False
+
+
+def main():
+    signal.signal(signal.SIGTERM, lambda *_: Gtk.main_quit())
+    win = Indicator()
+    win.show_all()
+    GLib.idle_add(center, win)
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs after every autorandr switch (hotplug or `autorandr --load`).
+~/.config/i3/monitors.bash > /dev/null
+i3-msg reload > /dev/null

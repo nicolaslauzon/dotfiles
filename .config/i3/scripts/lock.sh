@@ -1,21 +1,19 @@
-#!/bin/bash
-revert() {
-  rm /tmp/*screen*.png
-  xset dpms 0 0 0
-}
+#!/bin/sh
+# Blurred screenshot with Obelix centered on each monitor.
+# (Charlie version: lock.sh.charlie)
+# POSIX sh: i3 runs this with `sh`, not bash.
+shot=/tmp/locking_screen.png
+img=/tmp/screen.png
+obelix=~/.config/i3/obelix.png
 
-trap revert HUP INT TERM
-xset +dpms dpms 0 0 5
-scrot -d 1 /tmp/locking_screen.png
+scrot -o "$shot"
+# One composite per monitor, at that monitor's center (image is 271x369).
+geoms=$(xrandr --listmonitors | awk 'NR>1 {split($3,a,/[x+\/]/); printf "+%d+%d\n", a[5]+a[1]/2-135, a[6]+a[3]/2-184}')
+set -- "$shot" -blur 0x8
+for g in $geoms; do
+  set -- "$@" "$obelix" -gravity NorthWest -geometry "$g" -composite
+done
+convert "$@" "$img"
 
-convert -blur 0x8 /tmp/locking_screen.png /tmp/screen_blur.png
-convert /tmp/screen_blur.png /tmp/obelix_big.png -gravity South -geometry +0+50 -composite /tmp/screen.png
-
-
-i3lock -i /tmp/screen.png
-revert
-
-img=/tmp/i3lock.png
-
-scrot -o $img
-convert $img -scale 10% -scale 1000% $img
+i3lock -i "$img"
+rm -f "$shot" "$img"

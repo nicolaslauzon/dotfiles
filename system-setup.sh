@@ -195,6 +195,27 @@ git config --global alias.supdate '!'"git submodule update --remote --merge" # A
 echo "Press Enter to continue..."
 read dummy
 
+echo "==============================================Installing kitty and uv========================================"
+if ! command -v kitty > /dev/null 2>&1; then
+	curl -L https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin
+	ln -sf ~/.local/kitty.app/bin/kitty ~/.local/kitty.app/bin/kitten ~/.local/bin/
+fi
+command -v uv > /dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
+
+echo "Press Enter to continue..."
+read dummy
+
+echo "==============================================User services and SSD automount================================"
+systemctl --user daemon-reload
+systemctl --user enable --now easyeffects-service.service ee-speaker-bypass.service
+grep -q '/mnt/ssd' /etc/fstab || cat system/fstab-ssd | sudo tee -a /etc/fstab > /dev/null
+sudo mkdir -p /mnt/ssd
+sudo cp system/ssd-pin.service /etc/systemd/system/
+sudo systemctl daemon-reload
+
+echo "Press Enter to continue..."
+read dummy
+
 echo "==============================================Setting default shell============================================"
 chsh -s $(which zsh)
 

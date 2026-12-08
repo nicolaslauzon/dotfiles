@@ -33,6 +33,9 @@ return {
       -- Automatically install missing parsers when entering buffer
       -- Recommendation: set to false if you don"t have `tree-sitter` CLI installed locally
       auto_install = true,
+      
+      -- Ignore parsers that are incompatible with current tree-sitter CLI version
+      ignore_install = { 'latex' },
 
       indent = {
         enable = true,
@@ -44,6 +47,11 @@ return {
         disable = function(lang, buf)
           if lang == 'html' then
             print('disabled')
+            return true
+          end
+          
+          -- Disable for LaTeX - VimTeX provides superior syntax highlighting
+          if lang == 'latex' or lang == 'tex' then
             return true
           end
 

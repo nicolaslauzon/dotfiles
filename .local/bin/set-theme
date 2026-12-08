@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Usage: set-theme light|dark — Gruvbox in kitty and VS Code; light/dark in Claude Code and the system (Firefox, Slack, Foxglove).
+set -euo pipefail
+
+case "${1:-}" in
+  light) kitty_theme="Gruvbox Light"; claude_theme="light"; vscode_theme="Gruvbox Light Medium"; scheme="default"; gtk_theme="Yaru" ;;
+  dark)  kitty_theme="Gruvbox Dark";  claude_theme="dark";  vscode_theme="Gruvbox Dark Medium"; scheme="prefer-dark"; gtk_theme="Yaru-dark" ;;
+  *) echo "usage: set-theme light|dark" >&2; exit 1 ;;
+esac
+
+# kitty: rewrites ~/.config/kitty/current-theme.conf and live-reloads all windows
+kitten themes --reload-in=all --cache-age=-1 "$kitty_theme"
+
+# Claude Code
+sed -i --follow-symlinks -E "s/(\"theme\":[[:space:]]*)\"[^\"]*\"/\1\"$claude_theme\"/" ~/.claude/settings.json
+
+# VS Code (settings.json is JSONC, so edit in place rather than parse)
+sed -i -E "s/(\"workbench.colorTheme\":[[:space:]]*)\"[^\"]*\"/\1\"$vscode_theme\"/" ~/.config/Code/User/settings.json
+
+# System color scheme: Firefox, Slack and Foxglove follow it through xdg-desktop-portal
+gsettings set org.gnome.desktop.interface color-scheme "$scheme"
+gsettings set org.gnome.desktop.interface gtk-theme "$gtk_theme"
+
+echo "Theme set to $1"

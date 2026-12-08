@@ -1,0 +1,53 @@
+{
+  "env": {
+    "CLAUDE_CODE_SHELL": "bash",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+  },
+  "permissions": {
+    "defaultMode": "auto"
+  },
+  "model": "opus",
+  "skillOverrides": {
+    "find-skills": "off",
+    "codebase-design": "off",
+    "pdf": "off",
+    "prototype": "off",
+    "diagnosing-bugs": "off",
+    "tdd": "off",
+    "resolving-merge-conflicts": "off",
+    "create-agentsmd": "off"
+  },
+  "workflowKeywordTriggerEnabled": false,
+  "enabledPlugins": {
+    "mattpocock-skills@claude-plugins-official": true
+  },
+  "outputStyle": "Concise",
+  "effortLevel": "medium",
+  "modelSettings": {
+    "claude-opus-5": {
+      "effortLevel": "low"
+    },
+    "claude-sonnet-5": {
+      "effortLevel": "medium"
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "medium"
+    },
+    "claude-haiku-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "promptSuggestionEnabled": false,
+  "voice": {
+    "enabled": true,
+    "mode": "hold"
+  },
+  "autoMemoryEnabled": false,
+  "theme": "dark",
+  "switchModelsOnFlag": true,
+  "agentPushNotifEnabled": true,
+  "voiceEnabled": true
+}

@@ -12,6 +12,7 @@ return {
     'L3MON4D3/LuaSnip',
     'saadparwaiz1/cmp_luasnip',
     'j-hui/fidget.nvim',
+    'barreiroleo/ltex_extra.nvim',  -- For LaTeX grammar checking
   },
 
   config = function()
@@ -30,18 +31,30 @@ return {
         python = { 'black' },
         cpp = { 'clang-format' },
         c = { 'clang-format' },
+        tex = { 'latexindent' },
+        bib = { 'bibtex-tidy' },
       },
       format_on_save = {
         lsp_fallback = true,
         async = false,
         timeout_ms = 1000,
       },
+      formatters = {
+        latexindent = {
+          -- Custom configuration for latexindent
+          prepend_args = {
+            '-g', '/dev/null', -- Don't write to log file
+            '-m',              -- Modify line breaks to align content
+            '-l',              -- Use local settings if available
+          },
+        },
+      },
     })
 
     local cmp = require('cmp')
     local cmp_lsp = require('cmp_nvim_lsp')
     local capabilities =
-        vim.tbl_deep_extend('force', {}, vim.lsp.protocol.make_client_capabilities(), cmp_lsp.default_capabilities())
+      vim.tbl_deep_extend('force', {}, vim.lsp.protocol.make_client_capabilities(), cmp_lsp.default_capabilities())
 
     require('fidget').setup({})
     require('mason').setup()
@@ -50,6 +63,8 @@ return {
         'pyright',
         'clangd',
         'lua_ls',
+        'texlab',    -- LaTeX language server
+        'ltex',      -- Grammar checking for LaTeX
       },
       handlers = {
         function(server_name) -- default handler (optional)
@@ -93,6 +108,66 @@ return {
             },
           })
         end,
+        ['texlab'] = function()
+          local lspconfig = require('lspconfig')
+          lspconfig.texlab.setup({
+            capabilities = capabilities,
+            settings = {
+              texlab = {
+                build = {
+                  executable = 'latexmk',
+                  args = { '-pdf', '-interaction=nonstopmode', '-synctex=1', '%f' },
+                  onSave = true,
+                  forwardSearchAfter = false,
+                },
+                forwardSearch = {
+                  executable = 'evince-synctex',
+                  args = { '-f', '%l', '%p', '"code -g %f:%l"' },
+                },
+                chktex = {
+                  onOpenAndSave = false,
+                  onEdit = false,
+                },
+                diagnosticsDelay = 300,
+                latexFormatter = 'latexindent',
+                latexindent = {
+                  ['local'] = nil,
+                  modifyLineBreaks = false,
+                },
+              },
+            },
+          })
+        end,
+        ['ltex'] = function()
+          local lspconfig = require('lspconfig')
+          lspconfig.ltex.setup({
+            capabilities = capabilities,
+            on_attach = function(client, bufnr)
+              -- Enable ltex_extra for managing custom dictionaries
+              require('ltex_extra').setup({
+                load_langs = { 'en-US', 'en-GB' },
+                init_check = true,
+                path = vim.fn.stdpath('config') .. '/spell',
+                log_level = 'none',
+              })
+            end,
+            settings = {
+              ltex = {
+                enabled = { 'latex', 'tex', 'bib' },
+                language = 'en-US',
+                diagnosticSeverity = 'information',
+                setenceCacheSize = 2000,
+                additionalRules = {
+                  enablePickyRules = true,
+                  motherTongue = 'en-US',
+                },
+                disabledRules = {
+                  ['en-US'] = { 'MORFOLOGIK_RULE_EN_US' },
+                },
+              },
+            },
+          })
+        end,
       },
     })
 
@@ -115,6 +190,7 @@ return {
       sources = cmp.config.sources({
         { name = 'nvim_lsp' },
         { name = 'luasnip' }, -- For luasnip users.
+        { name = 'path' },
       }, {
         { name = 'buffer' },
       }),

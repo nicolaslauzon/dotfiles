@@ -1,0 +1,13 @@
+[Unit]
+Description=EasyEffects audio processing service
+After=pipewire.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/easyeffects --gapplication-service
+ExecStartPost=/bin/sh -c 'sleep 4; /usr/bin/easyeffects -l Speakers'
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

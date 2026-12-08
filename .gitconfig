@@ -1,0 +1,29 @@
+[pull]
+	rebase = false
+[push]
+	autoSetupRemote = true
+	default = current
+	recurseSubmodules = on-demand
+[diff]
+	submodule = log
+[status]
+	submodulesummary = true
+[submodule]
+	recurse = true
+[alias]
+	sdiff = !git diff && git submodule foreach 'git diff'
+	supdate = !git submodule update --remote --merge
+[user]
+	email = nicolas_lauzon@outlook.com
+	name = Nicolas Lauzon
+[filter "lfs"]
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+	required = true
+	clean = git-lfs clean -- %f
+[credential "https://github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential

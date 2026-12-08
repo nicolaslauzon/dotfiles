@@ -1,0 +1,33 @@
+---
+BasedOnStyle: LLVM
+Language: Cpp
+
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 140
+
+# Braces: simple & predictable
+BreakBeforeBraces: Attach
+
+# One statement per line (readability > cleverness)
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Inline
+
+# Arguments & params: no bin-packing chaos
+BinPackArguments: false
+BinPackParameters: false
+
+# Pointers & refs
+PointerAlignment: Left
+ReferenceAlignment: Pointer
+
+# Includes
+SortIncludes: true
+IncludeBlocks: Preserve
+
+# Namespaces
+NamespaceIndentation: Inner
+CompactNamespaces: false
+...

@@ -1,0 +1,27 @@
+#!/bin/bash
+# Où est Charlie? lock screen (previous version: lock.sh.pre-charlie).
+# The image is rendered ahead of time so locking is instant; a fresh one is
+# rendered in the background after each unlock.
+cache=~/.cache/charlie-lock
+layout=$(xrandr --listmonitors | md5sum | cut -c1-8)
+img=$cache/$layout.png
+
+# Keep the monitors on while locked: no DPMS power-off and no X blanking.
+saver=$(xset q | awk '/timeout:/ {print $2, $4}')
+revert() {
+  xset s $saver +dpms
+}
+
+trap revert HUP INT TERM
+mkdir -p "$cache"
+[ -f "$img" ] || python3 ~/.config/i3/scripts/charlie.py "$img"
+xset s off -dpms
+
+# i3lock returns once the screen is locked, so "lock && systemctl suspend" works.
+# After unlock: restore the screen settings and render the next crowd.
+i3lock -i "$img"
+(
+  while pgrep -xu "$USER" i3lock > /dev/null; do sleep 1; done
+  revert
+  python3 ~/.config/i3/scripts/charlie.py "$cache/next.png" && mv "$cache/next.png" "$img"
+) > /dev/null 2>&1 &

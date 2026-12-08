@@ -1,10 +1,11 @@
 #!/bin/bash
 
-# Detect current screen configuration
-autorandr --change > /dev/null 2>&1
+# Detect current screen configuration (skip when already called from an autorandr hook)
+[ -z "$AUTORANDR_CURRENT_PROFILE" ] && autorandr --change > /dev/null 2>&1
 
 # Get primary and secondary monitor names
-read -r primary secondary < <(xrandr --listmonitors | tail -n +2 | awk '{if ($2 ~ /\+\*/) print $NF; else print $NF}' | paste -sd' ')
+primary=$(xrandr --listmonitors | tail -n +2 | awk '$2 ~ /^\+\*/ {print $NF; exit}')
+secondary=$(xrandr --listmonitors | tail -n +2 | awk '$2 !~ /^\+\*/ {print $NF; exit}')
 
 # If no secondary detected, default to primary
 if [[ -z "$secondary" ]]; then

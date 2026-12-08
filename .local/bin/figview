@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""figview <file>: show a figure in Firefox; if already open, it live-reloads itself.
+
+A tiny localhost server serves a viewer page that polls the file's mtime and
+swaps in the new version. Each poll doubles as a heartbeat, so `figview` can tell
+whether a tab for that file is already open and, if so, does nothing.
+"""
+import http.server, json, os, subprocess, sys, time, urllib.parse, urllib.request
+
+PORT = 8765
+BASE = f"http://127.0.0.1:{PORT}"
+EXTS = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+        ".webp": "image/webp", ".svg": "image/svg+xml", ".pdf": "application/pdf"}
+ALIVE_SECS = 5
+seen = {}  # path -> last heartbeat
+
+PAGE_IMG = """<!doctype html><meta charset=utf-8><title>@@NAME@@</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1e1e1e}
+#stage{position:fixed;inset:0;cursor:grab;touch-action:none}
+#stage.drag{cursor:grabbing}
+#v{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;
+   user-select:none;-moz-user-select:none}
+</style>
+<div id=stage><img id=v src="@@SRC@@" draggable=false></div>
+<script>
+const f = @@F@@, stage = document.getElementById('stage');
+let img = document.getElementById('v'), last = @@M@@;
+let s = 1, tx = 0, ty = 0, fitMode = true;
+const MIN = 0.02, MAX = 200;
+const nw = () => img.naturalWidth || 800, nh = () => img.naturalHeight || 600;
+function apply() {
+  img.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+  img.style.imageRendering = s >= 3 ? 'pixelated' : 'auto';
+}
+function fit() {
+  s = Math.min(innerWidth / nw(), innerHeight / nh(), 1);
+  tx = (innerWidth - nw() * s) / 2; ty = (innerHeight - nh() * s) / 2;
+  fitMode = true; apply();
+}
+function actual(mx, my) {            // 100% centred on a point
+  zoomTo(1, mx ?? innerWidth / 2, my ?? innerHeight / 2);
+}
+function zoomTo(ns, mx, my) {
+  ns = Math.min(MAX, Math.max(MIN, ns));
+  const k = ns / s;
+  tx = mx - (mx - tx) * k; ty = my - (my - ty) * k; s = ns;
+  fitMode = false; apply();
+}
+function setup() {
+  img.style.width = nw() + 'px'; img.style.height = nh() + 'px';
+  fitMode ? fit() : apply();
+}
+img.complete && img.naturalWidth ? setup() : img.addEventListener('load', setup, {once: true});
+addEventListener('resize', () => fitMode && fit());
+
+stage.addEventListener('wheel', e => {
+  e.preventDefault();                // also swallows ctrl+wheel browser zoom
+  const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+  zoomTo(s * Math.exp(-dy * 0.0015), e.clientX, e.clientY);
+}, {passive: false});
+
+let drag = null;
+stage.addEventListener('pointerdown', e => {
+  drag = {x: e.clientX - tx, y: e.clientY - ty};
+  stage.setPointerCapture(e.pointerId); stage.classList.add('drag');
+});
+stage.addEventListener('pointermove', e => {
+  if (!drag) return;
+  tx = e.clientX - drag.x; ty = e.clientY - drag.y; fitMode = false; apply();
+});
+stage.addEventListener('pointerup', () => { drag = null; stage.classList.remove('drag'); });
+stage.addEventListener('dblclick', e => {
+  Math.abs(s - 1) < 1e-6 ? fit() : actual(e.clientX, e.clientY);
+});
+addEventListener('keydown', e => {
+  if (e.key === '0') fit();
+  else if (e.key === '1') actual();
+  else if (e.key === '+' || e.key === '=') zoomTo(s * 1.25, innerWidth / 2, innerHeight / 2);
+  else if (e.key === '-') zoomTo(s / 1.25, innerWidth / 2, innerHeight / 2);
+});
+
+// live reload: preload the new image, then swap, so there is no flash
+setInterval(async () => {
+  try {
+    const m = await (await fetch('/mtime?f=' + encodeURIComponent(f))).text();
+    if (m === String(last)) return;
+    last = m;
+    const n = new Image(); n.id = 'v'; n.draggable = false;
+    n.onload = () => {
+      if (n.naturalWidth !== img.naturalWidth || n.naturalHeight !== img.naturalHeight) fitMode = true;
+      img.replaceWith(n); img = n; setup();
+    };
+    n.src = '/file?f=' + encodeURIComponent(f) + '&t=' + m;
+  } catch (e) {}
+}, 1000);
+</script>"""
+
+PAGE_PDF = """<!doctype html><meta charset=utf-8><title>@@NAME@@</title>
+<style>html,body{margin:0;height:100%;background:#1e1e1e}iframe{width:100vw;height:100vh;border:0}</style>
+<iframe id=v src="@@SRC@@"></iframe>
+<script>
+const f = @@F@@; let last = @@M@@;
+setInterval(async () => {
+  try {
+    const m = await (await fetch('/mtime?f=' + encodeURIComponent(f))).text();
+    if (m !== String(last)) { last = m; document.getElementById('v').src = '/file?f=' + encodeURIComponent(f) + '&t=' + m; }
+  } catch (e) {}
+}, 1000);
+</script>"""
+
+
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+    def reply(self, body, ctype="text/plain", code=200):
+        if isinstance(body, str): body = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path)
+        f = urllib.parse.parse_qs(u.query).get("f", [""])[0]
+        ext = os.path.splitext(f)[1].lower()
+        if u.path == "/alive":
+            return self.reply("1" if time.time() - seen.get(f, 0) < ALIVE_SECS else "0")
+        if not (os.path.isabs(f) and ext in EXTS and os.path.isfile(f)):
+            return self.reply("not found", code=404)
+        mt = os.stat(f).st_mtime_ns
+        if u.path == "/mtime":
+            seen[f] = time.time()
+            return self.reply(str(mt))
+        if u.path == "/file":
+            with open(f, "rb") as fh: return self.reply(fh.read(), EXTS[ext])
+        if u.path == "/view":
+            seen[f] = time.time()
+            page = PAGE_PDF if ext == ".pdf" else PAGE_IMG
+            html = (page.replace("@@NAME@@", os.path.basename(f))
+                        .replace("@@SRC@@", f"/file?f={urllib.parse.quote(f)}&t={mt}")
+                        .replace("@@F@@", json.dumps(f)).replace("@@M@@", str(mt)))
+            return self.reply(html, "text/html")
+        self.reply("not found", code=404)
+
+
+def get(path):
+    return urllib.request.urlopen(BASE + path, timeout=1).read().decode()
+
+
+def main():
+    if sys.argv[1:] == ["--serve"]:
+        http.server.ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()
+    if len(sys.argv) != 2:
+        sys.exit("usage: figview <file>")
+    f = os.path.abspath(sys.argv[1])
+    if os.path.splitext(f)[1].lower() not in EXTS or not os.path.isfile(f):
+        sys.exit(f"figview: not a supported figure file: {f}")
+    q = "?f=" + urllib.parse.quote(f)
+    try:
+        if get("/alive" + q) == "1":
+            return  # tab already open; it reloads itself
+    except OSError:
+        subprocess.Popen([sys.executable, __file__, "--serve"], start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(50):
+            try: get("/alive" + q); break
+            except OSError: time.sleep(0.1)
+    subprocess.Popen(["firefox", BASE + "/view" + q], start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+main()

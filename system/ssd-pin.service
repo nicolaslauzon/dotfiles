@@ -1,0 +1,9 @@
+[Unit]
+Description=Keep /mnt/ssd mounted until toggled off from the i3 bar
+Requires=mnt-ssd.mount
+BindsTo=mnt-ssd.mount
+After=mnt-ssd.mount
+
+[Service]
+WorkingDirectory=/mnt/ssd
+ExecStart=/usr/bin/sleep infinity

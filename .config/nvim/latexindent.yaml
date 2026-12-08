@@ -1,0 +1,43 @@
+# latexindent configuration
+# This file controls how latexindent formats your LaTeX files
+# Place this in your project root or use the global one
+
+# Indentation settings
+defaultIndent: "  "  # 2 spaces (change to "    " for 4 spaces)
+
+# Line breaking and wrapping
+modifyLineBreaks:
+  preserveBlankLines: 1
+  condenseMultipleBlankLinesInto: 1
+  textWrapOptions:
+    columns: 80
+    
+  # Keep environments nicely formatted
+  environments:
+    BeginStartsOnOwnLine: 1
+    BodyStartsOnOwnLine: 1
+    EndStartsOnOwnLine: 1
+    EndFinishesWithLineBreak: 1
+    
+  # Commands formatting
+  commands:
+    CommandStartsOnOwnLine: 0
+    CommandNameFinishesWithLineBreak: 0
+
+# Alignment settings
+lookForAlignDelims:
+  tabular:
+    alignDoubleBackSlash: 1
+    spacesBeforeDoubleBackSlash: 1
+    alignRowsWithoutMaxDelims: 1
+  align:
+    alignDoubleBackSlash: 1
+  
+# Don't add unwanted spaces
+removeTrailingWhitespace:
+  beforeProcessing: 0
+  afterProcessing: 1
+
+# Respect existing structure
+respectVerbatim: 1
+respectAllComment: 1
