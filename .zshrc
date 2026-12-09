@@ -88,10 +88,17 @@ export PYENV_ROOT="$HOME/.pyenv"
 source_cached pyenv "$PYENV_ROOT/libexec/pyenv-init" pyenv init - --no-rehash zsh
 
 
-# ROS 2
-[[ :$AMENT_PREFIX_PATH: == *:/opt/ros/jazzy:* ]] || source_cached ros-jazzy-env /opt/ros/jazzy/share/ament_index/resource_index/packages ros_env_delta
-source_cached argcomplete-ros2 /opt/ros/jazzy/bin/ros2 register-python-argcomplete ros2
-source_cached argcomplete-colcon /usr/bin/colcon register-python-argcomplete colcon
+# ROS 2: loaded on first use of a ROS command, or by typing "ros", so other terminals keep a clean PYTHONPATH
+ros() {
+  unfunction ros2 colcon rviz2 rqt gz 2>/dev/null
+  [[ :$AMENT_PREFIX_PATH: == *:/opt/ros/jazzy:* ]] || source_cached ros-jazzy-env /opt/ros/jazzy/share/ament_index/resource_index/packages ros_env_delta
+  source_cached argcomplete-ros2 /opt/ros/jazzy/bin/ros2 register-python-argcomplete ros2
+  source_cached argcomplete-colcon /usr/bin/colcon register-python-argcomplete colcon
+}
+for _ros_cmd in ros2 colcon rviz2 rqt gz; do
+  eval "$_ros_cmd() { ros; $_ros_cmd \"\$@\" }"
+done
+unset _ros_cmd
 
 alias configurathor="env XDG_CURRENT_DESKTOP=GNOME gnome-control-center"
 alias white="set-theme light"
@@ -138,3 +145,5 @@ esac
 
 # opencode
 export PATH=/home/nicolas-lauzon/.opencode/bin:$PATH
+
+alias c=claude
